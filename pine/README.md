@@ -158,6 +158,35 @@ exit order, ready for webhook automation.
 
 ---
 
+## Compile verification status
+
+Pine only truly compiles inside TradingView, so this is what has and has not been
+machine-checked:
+
+**Verified against a Pine linter** (individually, as isolated snippets):
+
+* `request.security()` wrapping a user function that holds a mutable `var` — the
+  mechanism behind the non-repainting HTF read. The Pine reference documents this
+  pattern explicitly, and `var` rollback semantics are documented as relied on here.
+* User-defined types in arrays, with objects assigned by reference (what the
+  in-place sweep/zone mutation depends on).
+* Tuple destructuring inside nested `if` blocks plus local typed declarations
+  (the displacement branch of the setup state machine).
+* `table.new()` at a literal position followed by `table.set_position()`,
+  `f_row()` writing cells, `int()` casts, `strategy.exit()` parameter names.
+* `alertcondition()` takes a **const** message, which is why the alert payloads use
+  `{{plot("...")}}` placeholders rather than runtime string concatenation.
+
+**Not verified:** a single end-to-end compile of the whole file. Feeding a linter
+the complete script required hand-reproducing ~900 lines, and those reproductions
+introduced defects of their own — two attempts reported one parse error each, at
+different places, and both implicated regions compiled cleanly when re-checked in
+isolation on a second validator. A local structural lint over the real generated
+files (empty blocks, dangling operators, indentation, bracket balance) is clean.
+
+So: load both scripts in the TradingView Pine editor before trusting them. That
+gives a definitive answer with exact line numbers in seconds.
+
 ## Honest limitations (labelled `PROXY` in code)
 
 1. **Volume profile** — binned bar volume, not exchange per-price volume.

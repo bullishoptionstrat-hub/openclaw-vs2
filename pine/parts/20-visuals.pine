@@ -133,8 +133,11 @@ plotshape(showLabels and retestSig and sDir == 1 and not blocked, "Retest long",
 plotshape(showLabels and retestSig and sDir == -1 and not blocked, "Retest short", shape.triangledown, location.abovebar, color.new(#ef5350, 0), size = size.tiny)
 
 // ── dashboard ───────────────────────────────────────────────────────────────
-// Position is resolved inline: table.new() needs a const/simple argument.
-var table dash = table.new(tablePos == "Top left" ? position.top_left : tablePos == "Bottom right" ? position.bottom_right : tablePos == "Bottom left" ? position.bottom_left : tablePos == "Middle right" ? position.middle_right : position.top_right, 3, 19, border_width = 1, frame_width = 1, frame_color = color.new(color.gray, 60))
+// The table is created at a LITERAL position so the call cannot trip
+// table.new()'s argument-qualifier rule, and the user's choice is applied
+// afterwards with table.set_position(), which takes a series value.
+var table dash = table.new(position.top_right, 3, 19, border_width = 1, frame_width = 1, frame_color = color.new(color.gray, 60))
+dashPos = tablePos == "Top left" ? position.top_left : tablePos == "Bottom right" ? position.bottom_right : tablePos == "Bottom left" ? position.bottom_left : tablePos == "Middle right" ? position.middle_right : position.top_right
 
 f_row(table t, int r, string k, string v, bool ok, bool applicable) =>
     table.cell(t, 0, r, k, text_color = color.new(color.silver, 0), text_size = size.tiny, text_halign = text.align_left)
@@ -142,6 +145,7 @@ f_row(table t, int r, string k, string v, bool ok, bool applicable) =>
     table.cell(t, 2, r, applicable ? f_tick(ok) : "–", text_color = not applicable ? color.gray : ok ? color.new(#26a69a, 0) : color.new(#ef5350, 0), text_size = size.tiny)
 
 if showTable and barstate.islast
+    table.set_position(dash, dashPos)
     stateCol = setupState == "PASS" ? color.new(#1b5e20, 20) : setupState == "WATCHLIST" ? color.new(#f9a825, 25) : color.new(#b71c1c, 25)
     table.cell(dash, 0, 0, "OC-ICT " + f_dirStr(sDir), text_color = color.white, text_size = size.small, bgcolor = stateCol)
     table.cell(dash, 1, 0, setupState, text_color = color.white, text_size = size.small, bgcolor = stateCol)
